@@ -1,0 +1,78 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: preview-controller-data
+  namespace: {{ .Release.Namespace }}
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with .Values.persistence.storageClass }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources: { requests: { storage: {{ .Values.persistence.size }} } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: preview-controller
+  namespace: {{ .Release.Namespace }}
+  labels: { app: preview-controller }
+spec:
+  replicas: 1                  # single writer of the state file
+  strategy: { type: Recreate } # RWO volume: never run two at once
+  selector: { matchLabels: { app: preview-controller } }
+  template:
+    metadata:
+      labels: { app: preview-controller }
+    spec:
+      serviceAccountName: preview-controller
+      securityContext: { runAsNonRoot: true, runAsUser: 1000, fsGroup: 1000 }
+      containers:
+        - name: controller
+          image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports: [{ name: http, containerPort: 8080 }]
+          env:
+            - name: GITHUB_APP_ID
+              valueFrom: { secretKeyRef: { name: {{ .Values.github.existingSecret }}, key: app-id } }
+            - name: GITHUB_WEBHOOK_SECRET
+              valueFrom: { secretKeyRef: { name: {{ .Values.github.existingSecret }}, key: webhook-secret } }
+            - { name: GITHUB_PRIVATE_KEY_PATH, value: /etc/github/private-key }
+            - { name: PREVIEW_BASE_DOMAIN, value: {{ .Values.preview.baseDomain | required "preview.baseDomain is required" | quote }} }
+            - { name: PREVIEW_SCHEME, value: {{ .Values.preview.scheme | quote }} }
+            - { name: PREVIEW_NAMESPACE_PREFIX, value: {{ .Values.preview.namespacePrefix | quote }} }
+            - { name: PREVIEW_LABEL, value: {{ .Values.preview.label | quote }} }
+            - { name: TEARDOWN_GRACE_SECONDS, value: {{ .Values.preview.teardownGraceSeconds | quote }} }
+            - { name: ARGOCD_URL, value: {{ .Values.preview.argocdUrl | quote }} }
+            - { name: ARGOCD_APPSET_WEBHOOK_URL, value: {{ .Values.argocd.appsetWebhookUrl | quote }} }
+            - { name: OPENCOST_URL, value: {{ .Values.cost.opencostUrl | quote }} }
+            - { name: PRICE_CPU_CORE_HOUR, value: {{ .Values.cost.cpuCoreHour | quote }} }
+            - { name: PRICE_MEMORY_GB_HOUR, value: {{ .Values.cost.memoryGbHour | quote }} }
+            - { name: PRICE_STORAGE_GB_MONTH, value: {{ .Values.cost.storageGbMonth | quote }} }
+            - { name: COST_CURRENCY, value: {{ .Values.cost.currency | quote }} }
+            - { name: RECONCILE_INTERVAL_SECONDS, value: {{ .Values.reconcileIntervalSeconds | quote }} }
+          readinessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 20 }
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: github, mountPath: /etc/github, readOnly: true }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: preview-controller-data }
+        - name: github
+          secret:
+            secretName: {{ .Values.github.existingSecret }}
+            items: [{ key: private-key, path: private-key }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: preview-controller
+  namespace: {{ .Release.Namespace }}
+spec:
+  selector: { app: preview-controller }
+  ports: [{ name: http, port: 80, targetPort: http }]

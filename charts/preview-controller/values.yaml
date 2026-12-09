@@ -1,0 +1,48 @@
+image:
+  repository: ghcr.io/OWNER/preview-controller
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+github:
+  # Secret with keys: app-id, private-key, webhook-secret (created by infra/terraform/platform).
+  existingSecret: preview-controller-github
+
+preview:
+  baseDomain: ""               # e.g. 203.0.113.10.nip.io
+  scheme: http
+  namespacePrefix: preview-
+  label: ""                    # optional: only PRs with this label get previews
+  teardownGraceSeconds: 600
+  argocdUrl: ""
+
+argocd:
+  # Relay PR webhooks to the ApplicationSet controller so previews start instantly.
+  appsetWebhookUrl: http://argocd-applicationset-controller.argocd.svc:7000/api/webhook
+
+cost:
+  opencostUrl: ""              # e.g. http://opencost.opencost.svc:9003
+  cpuCoreHour: "0.031611"
+  memoryGbHour: "0.004237"
+  storageGbMonth: "0.08"
+  currency: USD
+
+reconcileIntervalSeconds: 30
+
+persistence:
+  size: 1Gi
+  storageClass: ""
+
+ingress:
+  className: traefik
+  # Only the webhook path is exposed. The cost report stays internal unless reportHost is set.
+  webhookHost: ""              # e.g. previews.203.0.113.10.nip.io
+  reportHost: ""
+  # Traefik middleware (namespace-name@kubernetescrd) protecting the report, e.g. basic auth.
+  reportMiddleware: ""
+  tls:
+    enabled: false
+    clusterIssuer: letsencrypt
+
+resources:
+  requests: { cpu: 50m, memory: 64Mi }
+  limits: { memory: 192Mi }

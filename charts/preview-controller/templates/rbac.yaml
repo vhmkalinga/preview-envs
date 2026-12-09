@@ -1,0 +1,72 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: preview-controller
+  namespace: {{ .Release.Namespace }}
+---
+# Read-only on workloads (readiness + metering). The one write is deleting
+# preview namespaces that ArgoCD failed to prune; the admission policy below
+# confines that to namespaces labelled as previews.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: preview-controller
+rules:
+  - apiGroups: [""]
+    resources: [namespaces]
+    verbs: [get, list, delete]
+  - apiGroups: [""]
+    resources: [pods, persistentvolumeclaims]
+    verbs: [get, list]
+  - apiGroups: [apps]
+    resources: [deployments, statefulsets]
+    verbs: [get, list]
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: preview-controller
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: preview-controller
+subjects:
+  - kind: ServiceAccount
+    name: preview-controller
+    namespace: {{ .Release.Namespace }}
+---
+# Defence in depth: even a bug in the controller cannot delete kube-system or
+# argocd. Enforced by the API server (ValidatingAdmissionPolicy, GA in 1.30).
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: preview-controller-namespace-guard
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [DELETE]
+        resources: [namespaces]
+  matchConditions:
+    - name: only-the-controller
+      expression: request.userInfo.username == "system:serviceaccount:{{ .Release.Namespace }}:preview-controller"
+  validations:
+    - expression: >-
+        has(oldObject.metadata.labels) &&
+        'app.kubernetes.io/managed-by' in oldObject.metadata.labels &&
+        oldObject.metadata.labels['app.kubernetes.io/managed-by'] == 'preview-controller' &&
+        oldObject.metadata.name.startsWith('{{ .Values.preview.namespacePrefix }}')
+      message: preview-controller may only delete preview namespaces
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: preview-controller-namespace-guard
+spec:
+  policyName: preview-controller-namespace-guard
+  validationActions: [Deny]

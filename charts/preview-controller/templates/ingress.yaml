@@ -1,0 +1,48 @@
+{{- $tls := .Values.ingress.tls }}
+{{- with .Values.ingress.webhookHost }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: preview-controller-webhook
+  namespace: {{ $.Release.Namespace }}
+  {{- if $tls.enabled }}
+  annotations: { cert-manager.io/cluster-issuer: {{ $tls.clusterIssuer }} }
+  {{- end }}
+spec:
+  ingressClassName: {{ $.Values.ingress.className }}
+  rules:
+    - host: {{ . }}
+      http:
+        paths:
+          - path: /webhooks/github
+            pathType: Exact
+            backend: { service: { name: preview-controller, port: { name: http } } }
+  {{- if $tls.enabled }}
+  tls: [{ hosts: [{{ . }}], secretName: preview-controller-webhook-tls }]
+  {{- end }}
+{{- end }}
+{{- with .Values.ingress.reportHost }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: preview-controller-report
+  namespace: {{ $.Release.Namespace }}
+  annotations:
+    {{- with $.Values.ingress.reportMiddleware }}
+    traefik.ingress.kubernetes.io/router.middlewares: {{ . }}
+    {{- end }}
+    {{- if $tls.enabled }}
+    cert-manager.io/cluster-issuer: {{ $tls.clusterIssuer }}
+    {{- end }}
+spec:
+  ingressClassName: {{ $.Values.ingress.className }}
+  rules:
+    - host: {{ . }}
+      http:
+        paths:
+          - { path: /, pathType: Prefix, backend: { service: { name: preview-controller, port: { name: http } } } }
+  {{- if $tls.enabled }}
+  tls: [{ hosts: [{{ . }}], secretName: preview-controller-report-tls }]
+  {{- end }}
+{{- end }}

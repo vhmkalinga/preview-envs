@@ -1,0 +1,6 @@
+apiVersion: v2
+name: preview-controller
+description: The GitHub App that reports on preview environments, meters their cost and verifies teardown.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
