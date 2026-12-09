@@ -24,7 +24,7 @@ spec:
       {{- end }}
       containers:
         - name: web
-          image: {{ include "preview.image" . }}
+          image: {{ include "preview.image" . | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports: [{ containerPort: {{ .Values.web.port }} }]
           env:
