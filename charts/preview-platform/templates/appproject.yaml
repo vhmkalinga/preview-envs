@@ -1,0 +1,27 @@
+# Previews can only come from the platform repo, only land in preview-* namespaces,
+# and may only create the kinds the preview chart uses.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: previews
+  namespace: {{ .Values.argocdNamespace }}
+spec:
+  description: Ephemeral per-pull-request environments
+  sourceRepos: [{{ .Values.gitops.repoURL | quote }}]
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: "{{ .Values.namespacePrefix }}*"
+  clusterResourceWhitelist:
+    - { group: "", kind: Namespace }
+  namespaceResourceWhitelist:
+    - { group: "", kind: ConfigMap }
+    - { group: "", kind: Secret }
+    - { group: "", kind: Service }
+    - { group: "", kind: ResourceQuota }
+    - { group: "", kind: LimitRange }
+    - { group: "", kind: PersistentVolumeClaim }
+    - { group: apps, kind: Deployment }
+    - { group: apps, kind: StatefulSet }
+    - { group: batch, kind: Job }
+    - { group: networking.k8s.io, kind: Ingress }
+    - { group: networking.k8s.io, kind: NetworkPolicy }

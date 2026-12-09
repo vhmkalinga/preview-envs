@@ -1,0 +1,65 @@
+{{- /* ApplicationSet uses Go templates too; these emit literal {{...}} for ArgoCD to fill in. */ -}}
+{{- $number := "{{ .number }}" -}}
+{{- $sha := "{{ .head_sha }}" -}}
+{{- range .Values.repos }}
+{{- $slug := include "platform.slug" .name }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: previews-{{ $slug }}
+  namespace: {{ $.Values.argocdNamespace }}
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    # One Application per open PR. When the PR closes, the Application is
+    # deleted; its finalizer prunes everything, including the namespace.
+    - pullRequest:
+        github:
+          owner: {{ .owner }}
+          repo: {{ .name }}
+          appSecretName: {{ $.Values.githubAppSecretName }}
+          {{- with $.Values.label }}
+          labels: [{{ . }}]
+          {{- end }}
+        requeueAfterSeconds: {{ $.Values.requeueAfterSeconds }}
+  template:
+    metadata:
+      name: "{{ $.Values.namespacePrefix }}{{ $slug }}-pr-{{ $number }}"
+      labels:
+        preview.platform/repo: {{ $slug }}
+        preview.platform/pr: "{{ $number }}"
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+    spec:
+      project: previews
+      source:
+        repoURL: {{ $.Values.gitops.repoURL }}
+        targetRevision: {{ $.Values.gitops.targetRevision }}
+        path: {{ $.Values.gitops.chartPath }}
+        helm:
+          releaseName: preview
+          valuesObject:
+            {{- $vals := dict
+                "prNumber" $number
+                "headSha" $sha
+                "host" (printf "pr-%s-%s.%s" $number $slug (required "baseDomain is required" $.Values.baseDomain))
+                "tls" (dict "enabled" $.Values.tls.enabled "clusterIssuer" $.Values.tls.clusterIssuer)
+                "image" (dict "repository" .image) }}
+            {{- toYaml (mergeOverwrite (deepCopy (.values | default dict)) $vals) | nindent 12 }}
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{ $.Values.namespacePrefix }}{{ $slug }}-pr-{{ $number }}"
+      # The chart generates a random DB password; never let a re-render rotate it.
+      ignoreDifferences:
+        - kind: Secret
+          name: postgres
+          jsonPointers: [/data]
+      syncPolicy:
+        automated: { prune: true, selfHeal: true }
+        syncOptions: [RespectIgnoreDifferences=true]
+        retry:
+          limit: 10
+          backoff: { duration: 30s, factor: 2, maxDuration: 5m }
+{{- end }}

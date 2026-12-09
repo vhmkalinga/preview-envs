@@ -1,0 +1,27 @@
+argocdNamespace: argocd
+
+# Where the preview-env chart lives (this repository).
+gitops:
+  repoURL: https://github.com/OWNER/preview-platform.git
+  targetRevision: main
+  chartPath: charts/preview-env
+
+# ArgoCD secret holding the GitHub App credentials (githubAppID,
+# githubAppInstallationID, githubAppPrivateKey). The same App that posts
+# comments is what ArgoCD uses to list pull requests.
+githubAppSecretName: github-app
+
+baseDomain: ""                 # e.g. 203.0.113.10.nip.io
+namespacePrefix: preview-
+label: ""                      # optional: only PRs with this label get previews
+requeueAfterSeconds: 180       # fallback poll; webhooks relayed by the controller make it near-instant
+tls:
+  enabled: false
+  clusterIssuer: letsencrypt
+  acmeEmail: ""                # set to have this chart create the Let's Encrypt ClusterIssuer
+
+repos: []
+#  - owner: OWNER
+#    name: demo-app
+#    image: ghcr.io/OWNER/demo-app
+#    values: {}                # extra values for charts/preview-env (seed SQL, env, resources…)
