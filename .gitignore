@@ -1,0 +1,9 @@
+node_modules/
+app/data/
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
+terraform.tfvars
+*.pem
+.DS_Store
