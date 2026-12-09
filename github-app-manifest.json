@@ -1,0 +1,17 @@
+{
+  "name": "Preview Environments",
+  "url": "https://github.com/OWNER/preview-platform",
+  "description": "Spins up an isolated, seeded copy of the app for every pull request and reports what it cost.",
+  "public": false,
+  "hook_attributes": {
+    "url": "https://previews.EXAMPLE.nip.io/webhooks/github",
+    "active": true
+  },
+  "default_events": ["pull_request"],
+  "default_permissions": {
+    "metadata": "read",
+    "contents": "read",
+    "pull_requests": "write",
+    "deployments": "write"
+  }
+}
