@@ -8,8 +8,8 @@ github_webhook_secret       = "generate with: openssl rand -hex 32"
 controller_image            = "ghcr.io/OWNER/preview-controller"
 
 prices = { # cluster stack output
-  cpu_core_hour    = 0.027075
-  memory_gb_hour   = 0.003629
+  cpu_core_hour    = 0.027081
+  memory_gb_hour   = 0.003630
   storage_gb_month = 0.08
 }
 

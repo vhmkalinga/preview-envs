@@ -64,7 +64,7 @@ app/                         preview-controller: zero-dependency Node 22 service
   src/github.js              App JWT, installation-token cache, comments, Deployments API
   src/k8s.js                 in-cluster API client and readiness checks
   src/report.js              /costs HTML, /api/costs JSON, /api/costs.csv
-  test/                      19 tests: full lifecycle, webhook security, failures, cost maths
+  test/                      20 tests: full lifecycle, webhook security, failures, cost maths
 charts/
   preview-env/               one preview: Namespace, ResourceQuota, LimitRange, NetworkPolicy,
                              Postgres StatefulSet, seed Job, web Deployment, Ingress
@@ -87,7 +87,7 @@ Requests are the right basis on a shared node, because that is what the schedule
 **Prices that add up to the real bill.** The cluster stack splits the node's hourly price between CPU and memory using OpenCost's default CPU:RAM ratio. It does this so that a preview using the whole node would be charged exactly the node price:
 
 ```
-t3.large  $0.0832/h, 2 vCPU, 8 GiB  →  $0.027075 per core-hour, $0.003629 per GiB-hour
+t3.large  $0.0832/h, 2 vCPU, 8 GiB  →  $0.027081 per core-hour, $0.003630 per GiB-hour
 ```
 
 So "what each preview cost" is each PR's share of the actual EC2 bill. The rest is visible as unallocated platform overhead (`monthly_platform_cost_usd` output). Set `enable_opencost = true` to have final costs come from OpenCost's allocation API instead. It uses the same custom prices, so both sources agree. The metered value is the fallback if OpenCost is unavailable.
