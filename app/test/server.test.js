@@ -73,3 +73,17 @@ test('forwards verified pull_request deliveries to ArgoCD unchanged', async () =
     assert.equal(forwarded[0].init.headers['x-hub-signature-256'], signPayload('topsecret', forwarded[0].init.body));
   }, { argocdWebhookUrl: 'http://argocd-applicationset-controller.argocd:7000/api/webhook', fetchImpl });
 });
+
+test('rejects signed but malformed pull_request payloads with 400', async () => {
+  await withServer(async ({ base, gh }) => {
+    const raw = '{not json';
+    const bad = await fetch(`${base}/webhooks/github`, {
+      method: 'POST',
+      headers: { 'x-github-event': 'pull_request', 'x-hub-signature-256': signPayload('topsecret', raw) },
+      body: raw,
+    });
+    assert.equal(bad.status, 400);
+    assert.equal((await post(base, { action: 'opened' })).status, 400);
+    assert.equal(gh.comments.size, 0);
+  });
+});

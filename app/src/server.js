@@ -58,9 +58,16 @@ export function createApp({ manager, webhookSecret, log, argocdWebhookUrl = null
         const delivery = req.headers['x-github-delivery'];
         if (event === 'ping') return send(res, 200, { ok: true });
         if (event !== 'pull_request') return send(res, 202, { ignored: event });
+
+        let payload;
+        try {
+          payload = JSON.parse(raw.toString('utf8'));
+        } catch {
+          return send(res, 400, { error: 'invalid JSON payload' });
+        }
+        if (!payload?.pull_request || !payload.repository) return send(res, 400, { error: 'not a pull_request payload' });
         if (argocdWebhookUrl) forward(argocdWebhookUrl, req, raw, fetchImpl, log);
 
-        const payload = JSON.parse(raw.toString('utf8'));
         // GitHub expects an answer within 10s; GitHub API calls happen in the background.
         send(res, 202, { accepted: delivery });
         manager.handlePullRequest(payload).catch((err) =>
