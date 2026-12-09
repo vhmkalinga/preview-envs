@@ -1,0 +1,13 @@
+{
+  "name": "preview-controller",
+  "version": "0.1.0",
+  "description": "GitHub App that manages per-PR preview environments on k3s and reports what each one cost",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "license": "MIT"
+}
