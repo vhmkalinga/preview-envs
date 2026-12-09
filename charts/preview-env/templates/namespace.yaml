@@ -1,0 +1,11 @@
+# The chart owns its namespace (instead of ArgoCD's CreateNamespace option) so
+# that pruning the Application deletes the namespace and everything in it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Release.Namespace }}
+  labels:
+    {{- include "preview.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+    preview.platform/sha: {{ .Values.headSha | quote }}

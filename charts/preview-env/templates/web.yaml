@@ -1,0 +1,87 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "preview.labels" . | nindent 4 }}
+  annotations: { argocd.argoproj.io/sync-wave: "2" }
+spec:
+  replicas: {{ .Values.web.replicas }}
+  # CI may still be pushing the image when ArgoCD syncs; give it time before calling the rollout failed.
+  progressDeadlineSeconds: 1800
+  selector: { matchLabels: { app: web } }
+  template:
+    metadata:
+      labels:
+        app: web
+        {{- include "preview.labels" . | nindent 8 }}
+      annotations:
+        # The controller only reports "ready" once pods carry the PR's current commit.
+        preview.platform/sha: {{ .Values.headSha | quote }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: web
+          image: {{ include "preview.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports: [{ containerPort: {{ .Values.web.port }} }]
+          env:
+            - { name: PORT, value: {{ .Values.web.port | quote }} }
+            - { name: PREVIEW_PR, value: {{ .Values.prNumber | quote }} }
+            - { name: PREVIEW_SHA, value: {{ .Values.headSha | quote }} }
+            - name: PGPASSWORD
+              valueFrom: { secretKeyRef: { name: postgres, key: password } }
+            - name: DATABASE_URL
+              value: postgres://{{ .Values.postgres.user }}:$(PGPASSWORD)@postgres:5432/{{ .Values.postgres.database }}
+            {{- range $k, $v := .Values.web.env }}
+            - { name: {{ $k }}, value: {{ $v | quote }} }
+            {{- end }}
+          readinessProbe:
+            httpGet: { path: {{ .Values.web.healthPath }}, port: {{ .Values.web.port }} }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: {{ .Values.web.healthPath }}, port: {{ .Values.web.port }} }
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources: {{- toYaml .Values.web.resources | nindent 12 }}
+          securityContext: {{- toYaml .Values.web.securityContext | nindent 12 }}
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "preview.labels" . | nindent 4 }}
+spec:
+  selector: { app: web }
+  ports: [{ port: 80, targetPort: {{ .Values.web.port }} }]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: web
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "preview.labels" . | nindent 4 }}
+  {{- if .Values.tls.enabled }}
+  annotations:
+    cert-manager.io/cluster-issuer: {{ .Values.tls.clusterIssuer }}
+  {{- end }}
+spec:
+  rules:
+    - host: {{ .Values.host | required "host is required" }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: web, port: { number: 80 } } }
+  {{- if .Values.tls.enabled }}
+  tls:
+    - hosts: [{{ .Values.host }}]
+      secretName: web-tls
+  {{- end }}

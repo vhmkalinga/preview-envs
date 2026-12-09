@@ -1,0 +1,51 @@
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: preview-quota
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "preview.labels" . | nindent 4 }}
+  annotations: { argocd.argoproj.io/sync-wave: "-1" }
+spec:
+  hard:
+    requests.cpu: {{ .Values.quota.requestsCpu | quote }}
+    requests.memory: {{ .Values.quota.requestsMemory | quote }}
+    limits.memory: {{ .Values.quota.limitsMemory | quote }}
+    requests.storage: {{ .Values.quota.storage | quote }}
+    pods: {{ .Values.quota.pods | quote }}
+    services.loadbalancers: "0"
+    services.nodeports: "0"
+---
+# Every container gets requests even if a chart forgets them; that is also what makes cost metering accurate.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: preview-defaults
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "preview.labels" . | nindent 4 }}
+  annotations: { argocd.argoproj.io/sync-wave: "-1" }
+spec:
+  limits:
+    - type: Container
+      defaultRequest: {{- toYaml .Values.limitRange.defaultRequest | nindent 8 }}
+      default: {{- toYaml .Values.limitRange.default | nindent 8 }}
+---
+# Previews are isolated from each other: only same-namespace traffic and the
+# ingress controller (Traefik in kube-system on k3s) may connect in.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: isolate-preview
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "preview.labels" . | nindent 4 }}
+  annotations: { argocd.argoproj.io/sync-wave: "-1" }
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {}
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+      ports:
+        - port: {{ .Values.web.port }}

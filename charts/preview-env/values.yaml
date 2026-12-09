@@ -1,0 +1,55 @@
+# Set per preview by the ApplicationSet.
+prNumber: 0
+headSha: ""
+host: ""          # e.g. pr-42-demo-app.203.0.113.10.nip.io
+
+tls:
+  enabled: false
+  clusterIssuer: letsencrypt   # cert-manager ClusterIssuer (installed by infra/terraform/platform)
+
+image:
+  repository: ghcr.io/OWNER/demo-app
+  tag: ""                      # defaults to headSha: CI pushes an image tagged with the commit SHA
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+web:
+  replicas: 1
+  port: 3000
+  healthPath: /healthz
+  env: {}
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { memory: 256Mi }
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000            # numeric, so the kubelet can verify non-root for images with USER node
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities: { drop: [ALL] }
+
+postgres:
+  image: postgres:16-alpine
+  database: app
+  user: app
+  storage: 1Gi
+  storageClass: ""             # "" = cluster default (local-path on k3s)
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 512Mi }
+
+seed:
+  enabled: true
+  # Inline SQL; when empty, files/seed.sql is used. Must be idempotent: it re-runs whenever it changes.
+  sql: ""
+
+# Guardrails: one runaway preview cannot starve the node or blow the budget.
+quota:
+  requestsCpu: "1"
+  requestsMemory: 1536Mi
+  limitsMemory: 3Gi
+  storage: 5Gi
+  pods: "10"
+limitRange:
+  defaultRequest: { cpu: 50m, memory: 64Mi }
+  default: { memory: 256Mi }
