@@ -1,0 +1,18 @@
+preview_base_domain         = "203.0.113.10.nip.io"   # cluster stack output
+gitops_repo_url             = "https://github.com/OWNER/preview-platform.git"
+github_owner                = "OWNER"
+github_app_id               = "123456"
+github_app_installation_id  = "7890123"
+github_app_private_key_path = "~/secrets/preview-app.private-key.pem"
+github_webhook_secret       = "generate with: openssl rand -hex 32"
+controller_image            = "ghcr.io/OWNER/preview-controller"
+
+prices = { # cluster stack output
+  cpu_core_hour    = 0.027075
+  memory_gb_hour   = 0.003629
+  storage_gb_month = 0.08
+}
+
+preview_repos = [
+  { owner = "OWNER", name = "demo-app", image = "ghcr.io/OWNER/demo-app" },
+]
