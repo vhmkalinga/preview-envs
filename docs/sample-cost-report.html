@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview environment costs</title>
+<style>
+  :root { color-scheme: light dark; --fg:#1b1f24; --muted:#636c76; --line:#d1d9e0; --bg:#fff; --card:#f6f8fa; }
+  @media (prefers-color-scheme: dark) { :root { --fg:#e6edf3; --muted:#9198a1; --line:#30363d; --bg:#0d1117; --card:#151b23; } }
+  body { font: 14px/1.5 system-ui, sans-serif; color: var(--fg); background: var(--bg); margin: 0; padding: 32px; }
+  h1 { font-size: 20px; margin: 0 0 4px; } h2 { font-size: 15px; margin: 32px 0 8px; }
+  .lede { color: var(--muted); margin: 0 0 24px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; }
+  .tile .v { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; } .tile .k { color: var(--muted); font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; } th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; } .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .strong { font-weight: 600; } .sub { color: var(--muted); font-size: 12px; font-weight: 400; } a { color: inherit; }
+  .pill { font-size: 12px; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line); }
+  .ok { color: #1a7f37; } .bad { color: #cf222e; } .pend { color: #9a6700; } .muted { color: var(--muted); }
+  .wrap { overflow-x: auto; }
+</style></head>
+<body>
+  <h1>Preview environment costs</h1>
+  <p class="lede">Every pull request gets its own namespace and database. This is what each one cost.</p>
+  <div class="tiles">
+    <div class="tile"><div class="k">Total spend</div><div class="v">$9.00</div></div>
+    <div class="tile"><div class="k">Previews</div><div class="v">7</div></div>
+    <div class="tile"><div class="k">Running now</div><div class="v">2</div></div>
+    <div class="tile"><div class="k">Average per preview</div><div class="v">$1.29</div></div>
+    <div class="tile"><div class="k">Current burn rate</div><div class="v">$1.35/day</div></div>
+  </div>
+  <h2>By repository</h2>
+  <div class="wrap"><table><thead><tr><th>Repository</th><th class="num">Previews</th><th class="num">Total</th></tr></thead><tbody><tr><td>acme/storefront</td><td class="num">4</td><td class="num strong">$7.15</td></tr><tr><td>acme/admin</td><td class="num">3</td><td class="num strong">$1.85</td></tr></tbody></table></div>
+  <h2>By pull request</h2>
+  <div class="wrap"><table>
+    <thead><tr><th>Pull request</th><th>Author</th><th>Status</th><th class="num">Lifetime</th><th class="num">Deploys</th><th class="num">Run rate</th><th class="num">CPU</th><th class="num">Memory</th><th class="num">Storage</th><th class="num">Total</th></tr></thead>
+    <tbody>
+    <tr>
+      <td><a href="https://github.com/acme/admin/pull/41">acme/admin#41</a><div class="sub">Audit log export</div></td>
+      <td>dev-kim</td>
+      <td><span class="pill ok">ready</span><div class="sub"><a href="https://pr-41-admin.203.0.113.10.nip.io">open</a></div></td>
+      <td class="num">29h 0m</td>
+      <td class="num">2</td>
+      <td class="num">$0.0191/h</td>
+      <td class="num">$0.46</td>
+      <td class="num">$0.0922</td>
+      <td class="num">$0.0032</td>
+      <td class="num strong">$0.55<div class="sub">metered</div></td>
+    </tr>
+    <tr>
+      <td><a href="https://github.com/acme/storefront/pull/126">acme/storefront#126</a><div class="sub">Holiday banner</div></td>
+      <td>maria</td>
+      <td><span class="pill muted">deleted</span></td>
+      <td class="num">6h 0m</td>
+      <td class="num">2</td>
+      <td class="num">—</td>
+      <td class="num">$0.0948</td>
+      <td class="num">$0.0191</td>
+      <td class="num">$0.0007</td>
+      <td class="num strong">$0.11<div class="sub">metered</div></td>
+    </tr>
+    <tr>
+      <td><a href="https://github.com/acme/admin/pull/39">acme/admin#39</a><div class="sub">Bump Postgres client</div></td>
+      <td>renovate[bot]</td>
+      <td><span class="pill muted">deleted</span></td>
+      <td class="num">1h 0m</td>
+      <td class="num">1</td>
+      <td class="num">—</td>
+      <td class="num">$0.0158</td>
+      <td class="num">$0.0032</td>
+      <td class="num">$0.0001</td>
+      <td class="num strong">$0.0191<div class="sub">metered</div></td>
+    </tr>
+    <tr>
+      <td><a href="https://github.com/acme/storefront/pull/124">acme/storefront#124</a><div class="sub">New product search</div></td>
+      <td>sam-o</td>
+      <td><span class="pill ok">ready</span><div class="sub"><a href="https://pr-124-storefront.203.0.113.10.nip.io">open</a></div></td>
+      <td class="num">6d 5h</td>
+      <td class="num">6</td>
+      <td class="num">$0.0370/h</td>
+      <td class="num">$4.71</td>
+      <td class="num">$0.79</td>
+      <td class="num">$0.0163</td>
+      <td class="num strong">$5.52<div class="sub">metered</div></td>
+    </tr>
+    <tr>
+      <td><a href="https://github.com/acme/storefront/pull/121">acme/storefront#121</a><div class="sub">Fix currency rounding on invoices</div></td>
+      <td>dev-kim</td>
+      <td><span class="pill muted">deleted</span></td>
+      <td class="num">3h 0m</td>
+      <td class="num">1</td>
+      <td class="num">—</td>
+      <td class="num">$0.0474</td>
+      <td class="num">$0.0095</td>
+      <td class="num">$0.0003</td>
+      <td class="num strong">$0.0573<div class="sub">metered</div></td>
+    </tr>
+    <tr>
+      <td><a href="https://github.com/acme/admin/pull/37">acme/admin#37</a><div class="sub">Bulk refund tool</div></td>
+      <td>priya</td>
+      <td><span class="pill muted">deleted</span></td>
+      <td class="num">2d 19h</td>
+      <td class="num">3</td>
+      <td class="num">—</td>
+      <td class="num">$1.06</td>
+      <td class="num">$0.21</td>
+      <td class="num">$0.0073</td>
+      <td class="num strong">$1.28<div class="sub">metered</div></td>
+    </tr>
+    <tr>
+      <td><a href="https://github.com/acme/storefront/pull/118">acme/storefront#118</a><div class="sub">Checkout: support saved cards</div></td>
+      <td>maria</td>
+      <td><span class="pill muted">deleted</span></td>
+      <td class="num">2d 4h</td>
+      <td class="num">4</td>
+      <td class="num">—</td>
+      <td class="num">$1.23</td>
+      <td class="num">$0.22</td>
+      <td class="num">$0.0057</td>
+      <td class="num strong">$1.46<div class="sub">metered</div></td>
+    </tr></tbody>
+  </table></div>
+  <p class="sub">JSON: <a href="/api/costs">/api/costs</a> · CSV: <a href="/api/costs.csv">/api/costs.csv</a></p>
+</body></html>
