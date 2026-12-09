@@ -1,0 +1,65 @@
+name: ci
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  controller:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test test/*.test.js
+
+  charts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - run: helm lint charts/*
+      - name: Render charts with realistic values
+        run: |
+          helm template t charts/preview-env -n preview-demo-app-pr-7 \
+            --set prNumber=7,headSha=0123456789abcdef0123456789abcdef01234567,host=pr-7-demo-app.203.0.113.10.nip.io > /tmp/env.yaml
+          helm template t charts/preview-controller -n preview-system --set preview.baseDomain=203.0.113.10.nip.io,ingress.webhookHost=previews.203.0.113.10.nip.io > /tmp/ctl.yaml
+          helm template t charts/preview-platform -n argocd --set baseDomain=203.0.113.10.nip.io \
+            --set 'repos[0].owner=acme,repos[0].name=demo-app,repos[0].image=ghcr.io/acme/demo-app' > /tmp/plat.yaml
+      - name: Validate rendered manifests against Kubernetes schemas
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz
+          ./kubeconform -strict -summary -ignore-missing-schemas /tmp/env.yaml /tmp/ctl.yaml /tmp/plat.yaml
+
+  terraform:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: { stack: [cluster, platform] }
+    defaults: { run: { working-directory: "infra/terraform/${{ matrix.stack }}" } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check
+      - run: terraform init -backend=false
+      - run: terraform validate
+
+  image:
+    if: github.event_name == 'push'
+    needs: [controller, charts]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: app
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/preview-controller:${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/preview-controller:latest
