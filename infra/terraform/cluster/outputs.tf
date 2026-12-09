@@ -19,13 +19,13 @@ output "fetch_kubeconfig" {
 output "prices" {
   description = "Feed these to the platform stack so preview costs add up to the node bill."
   value = {
-    cpu_core_hour    = round(local.gb_hour_price * local.cpu_to_gb_ratio, 6)
-    memory_gb_hour   = round(local.gb_hour_price, 6)
+    cpu_core_hour    = floor(local.gb_hour_price * local.cpu_to_gb_ratio * 1e6 + 0.5) / 1e6
+    memory_gb_hour   = floor(local.gb_hour_price * 1e6 + 0.5) / 1e6
     storage_gb_month = var.ebs_gb_month_price
   }
 }
 
 output "monthly_platform_cost_usd" {
   description = "Fixed cost of the platform itself (node + disk + Elastic IP), before any previews."
-  value       = round(var.node_hourly_price * 730 + var.disk_gb * var.ebs_gb_month_price + 0.005 * 730, 2)
+  value       = floor((var.node_hourly_price * 730 + var.disk_gb * var.ebs_gb_month_price + 0.005 * 730) * 100 + 0.5) / 100
 }
