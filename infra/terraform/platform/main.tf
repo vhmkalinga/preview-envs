@@ -99,8 +99,8 @@ resource "helm_release" "prometheus" {
   chart            = "prometheus"
   version          = "25.30.1"
   values = [yamlencode({
-    alertmanager                  = { enabled = false }
-    "prometheus-pushgateway"      = { enabled = false }
+    alertmanager             = { enabled = false }
+    "prometheus-pushgateway" = { enabled = false }
     server = {
       retention        = "15d"
       persistentVolume = { size = "8Gi" }
